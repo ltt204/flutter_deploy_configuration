@@ -1,0 +1,9 @@
+# android/Gemfile
+
+source "https://rubygems.org"
+
+# Fastlane for automation
+gem "fastlane", "~> 2.219"
+
+# Firebase App Distribution plugin
+gem "fastlane-plugin-firebase_app_distribution"

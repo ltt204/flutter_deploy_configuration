@@ -1,0 +1,70 @@
+default_platform(:android)
+
+platform :android do
+  desc "Build the Android App Bundle"
+  lane :build_aab do
+    # This runs: ./gradlew bundleRelease
+    gradle(
+      task: "bundle",
+      build_type: "Release",
+      properties: {
+        "android.injected.signing.store.file" => ENV["KEYSTORE_PATH"],
+        "android.injected.signing.store.password" => ENV["STORE_PASSWORD"],
+        "android.injected.signing.key.alias" => ENV["KEY_ALIAS"],
+        "android.injected.signing.key.password" => ENV["KEY_PASSWORD"],
+      }
+    )
+  end
+
+  desc "Upload existing AAB to Firebase App Distribution"
+  lane :upload_internal do
+    firebase_app_distribution(
+      app: ENV["FIREBASE_APP_ID"],
+      android_artifact_path: "../build/app/outputs/bundle/release/app-release.aab",
+      groups: "qa-team, internal-devs",
+      release_notes: "New AI Bot Personality added! Please test context retention.",
+      service_credentials_file: ENV["FIREBASE_SERVICE_ACCOUNT_KEY"]
+    )
+  end
+
+  desc "Build the Android APK"
+  lane :build_apk do
+    gradle(
+      task: "assemble",
+      build_type: "Release",
+      properties: {
+        "android.injected.signing.store.file" => ENV["KEYSTORE_PATH"],
+        "android.injected.signing.store.password" => ENV["STORE_PASSWORD"],
+        "android.injected.signing.key.alias" => ENV["KEY_ALIAS"],
+        "android.injected.signing.key.password" => ENV["KEY_PASSWORD"],
+      }
+    )
+  end
+
+  desc "Build APK and upload to Firebase App Distribution"
+  lane :build_and_distribute_apk do
+    build_apk
+    
+    firebase_app_distribution(
+      app: ENV["FIREBASE_APP_ID"],
+      android_artifact_path: "../build/app/outputs/apk/release/app-release.apk",
+      android_artifact_type: "APK",
+      groups: "qa-team, internal-devs",
+      release_notes: "New AI Bot Personality added! Please test context retention.",
+      service_credentials_file: ENV["FIREBASE_SERVICE_ACCOUNT_KEY"],
+      debug: true
+    )
+  end
+
+  desc "Release to Google Play Store"
+  lane :release_to_play_store do
+    upload_to_play_store(
+      track: 'internal', # Options: 'beta', 'alpha', 'production'
+      aab: "../build/app/outputs/bundle/release/app-release.aab",
+      json_key_data: ENV["PLAY_STORE_JSON_KEY"],
+      skip_upload_metadata: false,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    ) 
+  end
+end
